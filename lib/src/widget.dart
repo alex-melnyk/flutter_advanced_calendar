@@ -30,6 +30,7 @@ class AdvancedCalendar extends StatefulWidget {
     this.keepLineSize = false,
     this.calendarTextStyle,
     this.showNavigationArrows = false,
+    this.initiallyExpanded = false,
   })  : assert(
           keepLineSize && innerDot ||
               innerDot && !keepLineSize ||
@@ -81,6 +82,10 @@ class AdvancedCalendar extends StatefulWidget {
   /// Show navigation arrows.
   final bool showNavigationArrows;
 
+  /// Whether the calendar starts in the month view (expanded)
+  /// instead of the week view (collapsed).
+  final bool initiallyExpanded;
+
   @override
   _AdvancedCalendarState createState() => _AdvancedCalendarState();
 }
@@ -122,7 +127,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
-      value: 0,
+      value: widget.initiallyExpanded ? 1.0 : 0.0,
     );
 
     _animationValue = _animationController.value;

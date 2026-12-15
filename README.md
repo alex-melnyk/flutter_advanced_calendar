@@ -70,3 +70,5 @@ Theme(
 |`innerDot`|Show alternative event design in date box|*bool*|false|
 |`headerStyle`|Style for `month year` on top left| TextStyle|null|
 |`calendarTextStyle`|Style for dates in calendar| TextStyle|null|
+|`showNavigationArrows`|Show previous and next arrows in the header|*bool*|false|
+|`initiallyExpanded`|Start in the month view (expanded) instead of the week view|*bool*|false|

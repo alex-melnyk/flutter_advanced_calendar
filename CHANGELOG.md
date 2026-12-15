@@ -2,6 +2,7 @@
 
 * Fix a crash when `events` is not set.
 * Fix the month view opening on the wrong month after swiping or tapping in the week view (#40).
+* Add `initiallyExpanded` to start the calendar in the month view (#41).
 
 ## 1.4.3
 
