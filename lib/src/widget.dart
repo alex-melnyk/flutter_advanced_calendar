@@ -30,6 +30,9 @@ class AdvancedCalendar extends StatefulWidget {
     this.keepLineSize = false,
     this.calendarTextStyle,
     this.showNavigationArrows = false,
+    this.initiallyExpanded = false,
+    this.locale,
+    this.todayLabel = 'Today',
   })  : assert(
           keepLineSize && innerDot ||
               innerDot && !keepLineSize ||
@@ -59,7 +62,8 @@ class AdvancedCalendar extends StatefulWidget {
   /// List of points for the week and month
   final List<DateTime>? events;
 
-  /// The first day of the week starts[0-6]
+  /// The first day of the week: 0 is Sunday, 1 is Monday, ... 6 is Saturday.
+  /// Sunday when null.
   final int? startWeekDay;
 
   /// Style of headers date
@@ -81,6 +85,21 @@ class AdvancedCalendar extends StatefulWidget {
   /// Show navigation arrows.
   final bool showNavigationArrows;
 
+  /// Whether the calendar starts in the month view (expanded)
+  /// instead of the week view (collapsed).
+  final bool initiallyExpanded;
+
+  /// Locale of the month and week day names, for example `'de'` or `'uk'`.
+  /// When null, the current [Intl] locale is used (`en_US` by default).
+  ///
+  /// Date formatting data for the locale must be loaded, either by
+  /// `flutter_localizations` or by `initializeDateFormatting` from
+  /// `package:intl/date_symbol_data_local.dart`.
+  final String? locale;
+
+  /// Text of the button that selects today.
+  final String todayLabel;
+
   @override
   _AdvancedCalendarState createState() => _AdvancedCalendarState();
 }
@@ -98,7 +117,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
   PageController? _weekPageController;
   Offset? _captureOffset;
   DateTime? _todayDate;
-  List<String>? _weekNames;
+  bool _isWeekPageSyncing = false;
 
   @override
   void initState() {
@@ -121,7 +140,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
-      value: 0,
+      value: widget.initiallyExpanded ? 1.0 : 0.0,
     );
 
     _animationValue = _animationController.value;
@@ -148,20 +167,24 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
         widget.preloadWeekViewAmount,
         startWeekDay: widget.startWeekDay,
       );
+      // The week list was rebuilt around the new date, so this jump is not
+      // a user swipe and must not move the month view.
+      _isWeekPageSyncing = true;
       _weekPageController!.jumpToPage(widget.preloadWeekViewAmount ~/ 2);
+      _isWeekPageSyncing = false;
     });
-    if (widget.startWeekDay != null && widget.startWeekDay! < 7) {
-      final time = _controller.value.subtract(
-        Duration(days: _controller.value.weekday - widget.startWeekDay!),
-      );
-      final list = List<DateTime>.generate(
-        8,
-        (index) => time.add(Duration(days: index * 1)),
-      ).toList();
-      _weekNames = List<String>.generate(7, (index) {
-        return DateFormat("EEEE").format(list[index]).split('').first;
-      });
-    }
+  }
+
+  /// Narrow week day names in [AdvancedCalendar.locale],
+  /// starting from [AdvancedCalendar.startWeekDay].
+  List<String> _weekDayNames() {
+    final names =
+        DateFormat.E(widget.locale).dateSymbols.STANDALONENARROWWEEKDAYS;
+    return _controller.value
+        .firstDayOfWeek(startWeekDay: widget.startWeekDay)
+        .weekDates()
+        .map((date) => names[date.weekday % 7])
+        .toList(growable: false);
   }
 
   @override
@@ -200,6 +223,8 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                       onPressed: _handleTodayPressed,
                       dateStyle: widget.headerStyle,
                       todayStyle: widget.todayStyle,
+                      locale: widget.locale,
+                      todayLabel: widget.todayLabel,
                       child: widget.showNavigationArrows
                           ? Row(
                               children: [
@@ -228,9 +253,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                     color: theme.hintColor,
                   ),
                   keepLineSize: widget.keepLineSize,
-                  weekNames: _weekNames != null
-                      ? _weekNames!
-                      : const <String>['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+                  weekNames: _weekDayNames(),
                 ),
                 AnimatedBuilder(
                   animation: _animationController,
@@ -257,6 +280,10 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                                   ).evaluate(_animationController),
                                   child: PageView.builder(
                                     onPageChanged: (pageIndex) {
+                                      if (pageIndex ==
+                                          _monthViewCurrentPage.value) {
+                                        return;
+                                      }
                                       if (widget.onHorizontalDrag != null) {
                                         widget.onHorizontalDrag!(
                                           _monthRangeList[pageIndex].firstDay,
@@ -311,26 +338,8 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                                         child: SizedBox(
                                           height: widget.weekLineHeight,
                                           child: PageView.builder(
-                                            onPageChanged: (indexPage) {
-                                              final pageIndex =
-                                                  _monthRangeList.indexWhere(
-                                                (index) =>
-                                                    index.firstDay.month ==
-                                                    _weekRangeList[indexPage]
-                                                        .first
-                                                        .month,
-                                              );
-
-                                              if (widget.onHorizontalDrag !=
-                                                  null) {
-                                                widget.onHorizontalDrag!(
-                                                  _monthRangeList[pageIndex]
-                                                      .firstDay,
-                                                );
-                                              }
-                                              _monthViewCurrentPage.value =
-                                                  pageIndex;
-                                            },
+                                            onPageChanged:
+                                                _handleWeekPageChanged,
                                             controller: _weekPageController,
                                             itemCount: _weekRangeList.length,
                                             physics: _closeMonthScroll(),
@@ -394,8 +403,55 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
   void _handleWeekDateChanged(DateTime date) {
     _handleDateChanged(date);
 
-    _monthViewCurrentPage.value = _monthRangeList
-        .lastIndexWhere((monthRange) => monthRange.dates.contains(date));
+    _showMonthPage(_monthPageIndexOf(date));
+  }
+
+  void _handleWeekPageChanged(int weekPageIndex) {
+    if (_isWeekPageSyncing) {
+      return;
+    }
+
+    final week = _weekRangeList[weekPageIndex];
+    final selectedDate = _controller.value;
+    final monthDate = week.any((date) => date.isSameDate(selectedDate))
+        ? selectedDate
+        : week.first;
+    final pageIndex = _monthPageIndexOf(monthDate);
+
+    if (pageIndex < 0) {
+      return;
+    }
+
+    if (widget.onHorizontalDrag != null) {
+      widget.onHorizontalDrag!(_monthRangeList[pageIndex].firstDay);
+    }
+
+    _showMonthPage(pageIndex);
+  }
+
+  /// Index of the month page that shows the month of [date], or -1.
+  int _monthPageIndexOf(DateTime date) {
+    return _monthRangeList.indexWhere(
+      (monthRange) =>
+          monthRange.firstDay.year == date.year &&
+          monthRange.firstDay.month == date.month,
+    );
+  }
+
+  /// Shows month page [pageIndex] in the header and in the month view, so
+  /// the month view opens on the month the week view was showing.
+  void _showMonthPage(int pageIndex) {
+    if (pageIndex < 0) {
+      return;
+    }
+
+    _monthViewCurrentPage.value = pageIndex;
+
+    final monthPageController = _monthPageController!;
+    if (monthPageController.hasClients &&
+        monthPageController.page?.round() != pageIndex) {
+      monthPageController.jumpToPage(pageIndex);
+    }
   }
 
   void _handleDateChanged(DateTime date) {

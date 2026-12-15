@@ -1,3 +1,15 @@
+## Unreleased
+
+* Fix a crash when `events` is not set.
+* Fix the month view opening on the wrong month after swiping or tapping in the week view (#40).
+* Add `initiallyExpanded` to start the calendar in the month view (#41).
+* Add `locale` for month and week day names, and `todayLabel` (#34, #39).
+* Fix `startWeekDay` values other than 1: a week and a month grid now always contain the given date.
+* Allow intl 0.20, which `flutter_localizations` needs on current Flutter.
+* Fix the initial date of `AdvancedCalendarController(date)` not being shown as selected.
+* Replace the deprecated `FontWeight.index`.
+* Fix header overflow on narrow screens and with a long `todayLabel`: both texts now end with an ellipsis.
+
 ## 1.4.3
 
 * Dependency updated.
