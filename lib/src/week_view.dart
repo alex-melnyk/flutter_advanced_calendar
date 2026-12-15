@@ -43,7 +43,7 @@ class WeekView extends StatelessWidget {
             final isHighlight = highlightMonth == date.month;
 
             final hasEvent =
-                events!.indexWhere((element) => element.isSameDate(date));
+                events?.indexWhere((element) => element.isSameDate(date)) ?? -1;
 
             if (keepLineSize) {
               return InkResponse(

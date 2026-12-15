@@ -1,3 +1,7 @@
+## Unreleased
+
+* Fix a crash when `events` is not set.
+
 ## 1.4.3
 
 * Dependency updated.
