@@ -6,6 +6,7 @@
 * Add `locale` for month and week day names, and `todayLabel` (#34, #39).
 * Fix `startWeekDay` values other than 1: a week and a month grid now always contain the given date.
 * Allow intl 0.20, which `flutter_localizations` needs on current Flutter.
+* Fix the initial date of `AdvancedCalendarController(date)` not being shown as selected.
 
 ## 1.4.3
 
