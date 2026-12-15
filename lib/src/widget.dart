@@ -31,6 +31,8 @@ class AdvancedCalendar extends StatefulWidget {
     this.calendarTextStyle,
     this.showNavigationArrows = false,
     this.initiallyExpanded = false,
+    this.locale,
+    this.todayLabel = 'Today',
   })  : assert(
           keepLineSize && innerDot ||
               innerDot && !keepLineSize ||
@@ -60,7 +62,8 @@ class AdvancedCalendar extends StatefulWidget {
   /// List of points for the week and month
   final List<DateTime>? events;
 
-  /// The first day of the week starts[0-6]
+  /// The first day of the week: 0 is Sunday, 1 is Monday, ... 6 is Saturday.
+  /// Sunday when null.
   final int? startWeekDay;
 
   /// Style of headers date
@@ -86,6 +89,17 @@ class AdvancedCalendar extends StatefulWidget {
   /// instead of the week view (collapsed).
   final bool initiallyExpanded;
 
+  /// Locale of the month and week day names, for example `'de'` or `'uk'`.
+  /// When null, the current [Intl] locale is used (`en_US` by default).
+  ///
+  /// Date formatting data for the locale must be loaded, either by
+  /// `flutter_localizations` or by `initializeDateFormatting` from
+  /// `package:intl/date_symbol_data_local.dart`.
+  final String? locale;
+
+  /// Text of the button that selects today.
+  final String todayLabel;
+
   @override
   _AdvancedCalendarState createState() => _AdvancedCalendarState();
 }
@@ -103,7 +117,6 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
   PageController? _weekPageController;
   Offset? _captureOffset;
   DateTime? _todayDate;
-  List<String>? _weekNames;
   bool _isWeekPageSyncing = false;
 
   @override
@@ -160,18 +173,18 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
       _weekPageController!.jumpToPage(widget.preloadWeekViewAmount ~/ 2);
       _isWeekPageSyncing = false;
     });
-    if (widget.startWeekDay != null && widget.startWeekDay! < 7) {
-      final time = _controller.value.subtract(
-        Duration(days: _controller.value.weekday - widget.startWeekDay!),
-      );
-      final list = List<DateTime>.generate(
-        8,
-        (index) => time.add(Duration(days: index * 1)),
-      ).toList();
-      _weekNames = List<String>.generate(7, (index) {
-        return DateFormat("EEEE").format(list[index]).split('').first;
-      });
-    }
+  }
+
+  /// Narrow week day names in [AdvancedCalendar.locale],
+  /// starting from [AdvancedCalendar.startWeekDay].
+  List<String> _weekDayNames() {
+    final names =
+        DateFormat.E(widget.locale).dateSymbols.STANDALONENARROWWEEKDAYS;
+    return _controller.value
+        .firstDayOfWeek(startWeekDay: widget.startWeekDay)
+        .weekDates()
+        .map((date) => names[date.weekday % 7])
+        .toList(growable: false);
   }
 
   @override
@@ -210,6 +223,8 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                       onPressed: _handleTodayPressed,
                       dateStyle: widget.headerStyle,
                       todayStyle: widget.todayStyle,
+                      locale: widget.locale,
+                      todayLabel: widget.todayLabel,
                       child: widget.showNavigationArrows
                           ? Row(
                               children: [
@@ -238,9 +253,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                     color: theme.hintColor,
                   ),
                   keepLineSize: widget.keepLineSize,
-                  weekNames: _weekNames != null
-                      ? _weekNames!
-                      : const <String>['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+                  weekNames: _weekDayNames(),
                 ),
                 AnimatedBuilder(
                   animation: _animationController,

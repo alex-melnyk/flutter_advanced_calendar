@@ -13,15 +13,22 @@ class Header extends StatelessWidget {
     this.onPressed,
     this.dateStyle,
     this.todayStyle,
+    this.locale,
+    this.todayLabel = 'Today',
     this.child,
   }) : super(key: key);
 
-  static final _dateFormatter = DateFormat().add_yMMMM();
   final DateTime monthDate;
   final EdgeInsetsGeometry margin;
   final VoidCallback? onPressed;
   final TextStyle? dateStyle;
   final TextStyle? todayStyle;
+
+  /// Locale of the month name. The current [Intl] locale when null.
+  final String? locale;
+
+  /// Text of the today button.
+  final String todayLabel;
 
   /// The child to display in the header (for navigation arrows).
   final Widget? child;
@@ -35,7 +42,7 @@ class Header extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            _dateFormatter.format(monthDate),
+            DateFormat.yMMMM(locale).format(monthDate),
             style: dateStyle ?? theme.textTheme.titleMedium,
           ),
           if (child != null) child!,
@@ -51,7 +58,7 @@ class Header extends StatelessWidget {
                 vertical: 4.0,
               ),
               child: Text(
-                'Today',
+                todayLabel,
                 style: todayStyle ?? theme.textTheme.titleMedium,
               ),
             ),

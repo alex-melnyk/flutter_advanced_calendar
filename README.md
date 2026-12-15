@@ -57,6 +57,21 @@ Theme(
 // ...
 ```
 
+Localized Calendar
+
+Month and week day names follow `locale`. Its date formatting data must be loaded:
+`flutter_localizations` does it for the app's supported locales, otherwise call
+`initializeDateFormatting` from `package:intl/date_symbol_data_local.dart`.
+
+```dart
+AdvancedCalendar(
+  controller: _controller,
+  locale: Localizations.localeOf(context).toString(), // or e.g. 'de'
+  startWeekDay: 1, // Monday
+  todayLabel: 'Heute',
+)
+```
+
 ## AdvancedCalendar Parameters
 |Parameter|Description|Type|Default|
 |:--------|:----------|:---|:------|
@@ -66,9 +81,11 @@ Theme(
 |`preloadWeekViewAmount`|Amount of weeks in week view to preload|*int*|21|
 |`weeksInMonthViewAmount`|Weeks lines amount in month view|*int*|6|
 |`events`|List of DateTime to indicate date|*List<DateTime>*|[]|
-|`startWeekDay`|Indicated for the beginning of the first day on Sunday|*int*|0|
+|`startWeekDay`|First day of the week: 0 Sunday, 1 Monday, ... 6 Saturday|*int*|null (Sunday)|
 |`innerDot`|Show alternative event design in date box|*bool*|false|
 |`headerStyle`|Style for `month year` on top left| TextStyle|null|
 |`calendarTextStyle`|Style for dates in calendar| TextStyle|null|
 |`showNavigationArrows`|Show previous and next arrows in the header|*bool*|false|
 |`initiallyExpanded`|Start in the month view (expanded) instead of the week view|*bool*|false|
+|`locale`|Locale of the month and week day names, e.g. `'de'`|*String*|null (current `Intl` locale)|
+|`todayLabel`|Text of the today button|*String*|'Today'|

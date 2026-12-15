@@ -6,11 +6,14 @@ extension DateTimeUtil on DateTime {
     return dates.indexWhere(isAtSameMomentAs) ~/ 7;
   }
 
-  /// Calculates first week date (Sunday) from this date.
+  /// Calculates first week date from this date: [startWeekDay]
+  /// (0 is Sunday, 1 is Monday, ... 6 is Saturday) or Sunday when null.
   DateTime firstDayOfWeek({int? startWeekDay}) {
     final utcDate = DateTime.utc(year, month, day, 12);
     if (startWeekDay != null && startWeekDay < 7) {
-      return utcDate.subtract(Duration(days: utcDate.weekday - startWeekDay));
+      return utcDate.subtract(
+        Duration(days: (utcDate.weekday - startWeekDay) % 7),
+      );
     }
     return utcDate.subtract(Duration(days: utcDate.weekday % 7));
   }
