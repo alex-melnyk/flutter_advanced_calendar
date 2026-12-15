@@ -38,32 +38,52 @@ class Header extends StatelessWidget {
 
     return Container(
       margin: margin,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            DateFormat.yMMMM(locale).format(monthDate),
-            style: dateStyle ?? theme.textTheme.titleMedium,
-          ),
-          if (child != null) child!,
-          const Spacer(),
-          InkWell(
-            onTap: onPressed,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(4.0),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 4.0,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        DateFormat.yMMMM(locale).format(monthDate),
+                        style: dateStyle ?? theme.textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (child != null) child!,
+                  ],
+                ),
               ),
-              child: Text(
-                todayLabel,
-                style: todayStyle ?? theme.textTheme.titleMedium,
+              // A long today label may take up to a third of the header.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth / 3,
+                ),
+                child: InkWell(
+                  onTap: onPressed,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(4.0),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 4.0,
+                    ),
+                    child: Text(
+                      todayLabel,
+                      style: todayStyle ?? theme.textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
