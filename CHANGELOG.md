@@ -7,6 +7,7 @@
 * Fix `startWeekDay` values other than 1: a week and a month grid now always contain the given date.
 * Allow intl 0.20, which `flutter_localizations` needs on current Flutter.
 * Fix the initial date of `AdvancedCalendarController(date)` not being shown as selected.
+* Replace the deprecated `FontWeight.index`.
 
 ## 1.4.3
 

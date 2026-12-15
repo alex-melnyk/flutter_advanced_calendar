@@ -72,8 +72,7 @@ class WeekView extends StatelessWidget {
                                   : theme.disabledColor,
                           fontWeight:
                               isSelected && textStyle?.fontWeight != null
-                                  ? FontWeight
-                                      .values[textStyle!.fontWeight!.index + 2]
+                                  ? _bolder(textStyle!.fontWeight!)
                                   : textStyle?.fontWeight,
                         ),
                       ),
@@ -132,6 +131,14 @@ class WeekView extends StatelessWidget {
           growable: false,
         ),
       ),
+    );
+  }
+
+  /// Two steps bolder than [weight], at most [FontWeight.w900].
+  static FontWeight _bolder(FontWeight weight) {
+    return FontWeight.values.firstWhere(
+      (bolder) => bolder.value >= weight.value + 200,
+      orElse: () => FontWeight.w900,
     );
   }
 }
