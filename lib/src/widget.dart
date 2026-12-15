@@ -99,6 +99,7 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
   Offset? _captureOffset;
   DateTime? _todayDate;
   List<String>? _weekNames;
+  bool _isWeekPageSyncing = false;
 
   @override
   void initState() {
@@ -148,7 +149,11 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
         widget.preloadWeekViewAmount,
         startWeekDay: widget.startWeekDay,
       );
+      // The week list was rebuilt around the new date, so this jump is not
+      // a user swipe and must not move the month view.
+      _isWeekPageSyncing = true;
       _weekPageController!.jumpToPage(widget.preloadWeekViewAmount ~/ 2);
+      _isWeekPageSyncing = false;
     });
     if (widget.startWeekDay != null && widget.startWeekDay! < 7) {
       final time = _controller.value.subtract(
@@ -257,6 +262,10 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                                   ).evaluate(_animationController),
                                   child: PageView.builder(
                                     onPageChanged: (pageIndex) {
+                                      if (pageIndex ==
+                                          _monthViewCurrentPage.value) {
+                                        return;
+                                      }
                                       if (widget.onHorizontalDrag != null) {
                                         widget.onHorizontalDrag!(
                                           _monthRangeList[pageIndex].firstDay,
@@ -311,26 +320,8 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
                                         child: SizedBox(
                                           height: widget.weekLineHeight,
                                           child: PageView.builder(
-                                            onPageChanged: (indexPage) {
-                                              final pageIndex =
-                                                  _monthRangeList.indexWhere(
-                                                (index) =>
-                                                    index.firstDay.month ==
-                                                    _weekRangeList[indexPage]
-                                                        .first
-                                                        .month,
-                                              );
-
-                                              if (widget.onHorizontalDrag !=
-                                                  null) {
-                                                widget.onHorizontalDrag!(
-                                                  _monthRangeList[pageIndex]
-                                                      .firstDay,
-                                                );
-                                              }
-                                              _monthViewCurrentPage.value =
-                                                  pageIndex;
-                                            },
+                                            onPageChanged:
+                                                _handleWeekPageChanged,
                                             controller: _weekPageController,
                                             itemCount: _weekRangeList.length,
                                             physics: _closeMonthScroll(),
@@ -394,8 +385,55 @@ class _AdvancedCalendarState extends State<AdvancedCalendar>
   void _handleWeekDateChanged(DateTime date) {
     _handleDateChanged(date);
 
-    _monthViewCurrentPage.value = _monthRangeList
-        .lastIndexWhere((monthRange) => monthRange.dates.contains(date));
+    _showMonthPage(_monthPageIndexOf(date));
+  }
+
+  void _handleWeekPageChanged(int weekPageIndex) {
+    if (_isWeekPageSyncing) {
+      return;
+    }
+
+    final week = _weekRangeList[weekPageIndex];
+    final selectedDate = _controller.value;
+    final monthDate = week.any((date) => date.isSameDate(selectedDate))
+        ? selectedDate
+        : week.first;
+    final pageIndex = _monthPageIndexOf(monthDate);
+
+    if (pageIndex < 0) {
+      return;
+    }
+
+    if (widget.onHorizontalDrag != null) {
+      widget.onHorizontalDrag!(_monthRangeList[pageIndex].firstDay);
+    }
+
+    _showMonthPage(pageIndex);
+  }
+
+  /// Index of the month page that shows the month of [date], or -1.
+  int _monthPageIndexOf(DateTime date) {
+    return _monthRangeList.indexWhere(
+      (monthRange) =>
+          monthRange.firstDay.year == date.year &&
+          monthRange.firstDay.month == date.month,
+    );
+  }
+
+  /// Shows month page [pageIndex] in the header and in the month view, so
+  /// the month view opens on the month the week view was showing.
+  void _showMonthPage(int pageIndex) {
+    if (pageIndex < 0) {
+      return;
+    }
+
+    _monthViewCurrentPage.value = pageIndex;
+
+    final monthPageController = _monthPageController!;
+    if (monthPageController.hasClients &&
+        monthPageController.page?.round() != pageIndex) {
+      monthPageController.jumpToPage(pageIndex);
+    }
   }
 
   void _handleDateChanged(DateTime date) {
