@@ -1,4 +1,4 @@
-## Unreleased
+## 1.5.0
 
 * Fix a crash when `events` is not set.
 * Fix the month view opening on the wrong month after swiping or tapping in the week view (#40).
